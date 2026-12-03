@@ -1,0 +1,23 @@
+metadata:
+    name: single-output
+    format: "Lava-Test-Shell Test Definition 1.0"
+    description: >
+        CI-only workaround: switch one display output off (default HDMI-A-1) and restart the
+        graphical session, so that the compositor runs with a single output. Needed on the
+        Raspberry Pi 4 with Weston 15, whose compositor aborts with two active outputs. Does
+        nothing on other boards. Put it before the graphical tests.
+    maintainer:
+        - jsmoeller@linuxfoundation.org
+    os:
+        - openembedded
+    scope:
+        - functional
+
+params:
+    OUTPUT: HDMI-A-1
+
+run:
+    steps:
+        - chmod +x ./common/scripts/single-output.sh
+        - cd common/scripts
+        - ./single-output.sh "$OUTPUT"
