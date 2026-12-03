@@ -1,0 +1,14 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-weston
+  description: >
+    Restart agl-compositor with the drm-backend log scope and print what it logged before its
+    first assertion (see diag-weston.sh). Uses the libraries of the image as they are.
+
+params:
+  FILES: unused
+
+run:
+  steps:
+    - sh ./diag-weston.sh
+    - lava-test-case diag-weston-done --result pass
