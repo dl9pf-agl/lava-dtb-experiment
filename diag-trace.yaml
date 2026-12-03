@@ -1,0 +1,14 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-trace
+  description: >
+    Restart the session with the kernel's drm trace events on and print the vblank event lines
+    around the first assertion of the compositor (see diag-trace.sh).
+
+params:
+  FILES: unused
+
+run:
+  steps:
+    - sh ./diag-trace.sh
+    - lava-test-case diag-trace-done --result pass
