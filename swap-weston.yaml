@@ -22,8 +22,8 @@ run:
     # 2. stop the whole graphical session so nothing holds the old libraries; clear crash loops
     - systemctl stop agl-compositor.service homescreen.service launcher.service
     - systemctl reset-failed
-    # 3. copy keeping symlinks and modes (the folder mirrors /usr/lib), refresh the linker cache
-    - cp -a "$FILES"/usr/lib/. /usr/lib/
+    # 3. copy keeping symlinks and modes (the folder mirrors /usr: lib and/or bin), refresh the linker cache
+    - cp -a "$FILES"/usr/. /usr/
     - ldconfig 2>/dev/null || true
     - md5sum /usr/lib/libweston-15/drm-backend.so /usr/lib/libweston-15.so.0.0.0
     # 4. start the compositor and wait (max 60 s) until it says it is ready to systemd
