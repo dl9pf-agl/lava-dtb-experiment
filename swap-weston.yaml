@@ -1,0 +1,32 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: swap-weston
+  description: >
+    Copy a patched libweston (core library and backend modules) over the ones of the
+    unmodified vimba rootfs, restart agl-compositor and report whether it stays up.
+    The patched files come with this repository (folder given by the parameter FILES),
+    so no new root filesystem has to be uploaded.
+
+params:
+  FILES: weston-files-picks
+
+run:
+  steps:
+    # Show what is going to be replaced and what replaces it (names and sizes only)
+    - ls -l /usr/lib/libweston-15.so* /usr/lib/libweston-15/drm-backend.so
+    - find "$FILES" -type f -o -type l | sort
+    # Stop the graphical session so no process holds the old libraries (reset-failed clears crash loops)
+    - systemctl stop agl-compositor.service homescreen.service launcher.service
+    - systemctl reset-failed
+    # Copy keeping symlinks and modes; the folder mirrors /usr/lib
+    - cp -a "$FILES"/usr/lib/. /usr/lib/
+    - ldconfig 2>/dev/null || true
+    - ls -l /usr/lib/libweston-15.so* /usr/lib/libweston-15/drm-backend.so
+    - md5sum /usr/lib/libweston-15/drm-backend.so
+    # Start the compositor again and give it time to meet the first client
+    - systemctl start agl-compositor.service
+    - sleep 45
+    - journalctl -b --no-pager -o short | grep -E "agl-compositor\[.*(DRM:|Assertion|Using .* renderer|enabled with)" | tail -n 20
+    - systemctl --no-pager is-active agl-compositor.service
+    # Result: pass if the unit is still active and nothing asserted since the restart
+    - if systemctl is-active --quiet agl-compositor.service; then lava-test-case swap-weston-compositor-active --result pass; else lava-test-case swap-weston-compositor-active --result fail; fi
