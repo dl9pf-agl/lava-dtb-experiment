@@ -44,5 +44,5 @@ run:
     - if systemctl is-active --quiet agl-compositor.service && [ "$(systemctl show agl-compositor.service -p NRestarts --value)" = "0" ]; then lava-test-case swap-compositor-stable --result pass; else lava-test-case swap-compositor-stable --result fail; fi
     # 8. network probe for the paste-site fallback: route, DNS, and a short fetch of two hosts
     - ip route; cat /etc/resolv.conf
-    - for h in https://paste.debian.net https://raw.githubusercontent.com; do if wget -q -T 10 -O /dev/null "$h"; then echo "reach $h: yes"; else echo "reach $h: no"; fi; done
+    - for h in https://paste.debian.net https://raw.githubusercontent.com; do if wget -q -T 10 -O /dev/null "$h"; then echo "reach $h = yes"; else echo "reach $h = no"; fi; done
     - which pastebinit python3 curl wget 2>&1 | head
