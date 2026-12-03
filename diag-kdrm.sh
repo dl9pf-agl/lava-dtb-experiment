@@ -36,6 +36,12 @@ systemctl stop homescreen.service launcher.service agl-compositor.service agl-co
 # 3. the window around the first assertion after t0
 t_assert=$(awk -v t0="$t0" 'match($0, /^\[ *[0-9.]+\]/) { t = substr($0, 2, RLENGTH - 2) + 0; if (t >= t0 && /Assertion/) { print t; exit } }' /tmp/comp.log)
 echo "kernel log lines: $(wc -l < /tmp/kdrm.log)   first assertion at uptime ${t_assert:-none}"
+echo "----- kernel log: first and last lines, and lines per second -----"
+head -n 3 /tmp/kdrm.log | cut -c1-200
+tail -n 3 /tmp/kdrm.log | cut -c1-200
+awk 'match($0, /^\[ *[0-9.]+\]/) { t = int(substr($0, 2, RLENGTH - 2)); n[t]++ } END { for (t in n) print t, n[t] }' /tmp/kdrm.log | sort -n | tr '\n' ';'
+echo
+grep -c 'drm_atomic\|atomic' /tmp/kdrm.log
 if [ -n "$t_assert" ]; then
 	echo "----- kernel lines from 2 s before to 0.3 s after the assertion -----"
 	awk -v ta="$t_assert" 'match($0, /^\[ *[0-9.]+\]/) { t = substr($0, 2, RLENGTH - 2) + 0; if (t >= ta - 2 && t <= ta + 0.3) print }' /tmp/kdrm.log | cut -c1-200 | tail -n 250
