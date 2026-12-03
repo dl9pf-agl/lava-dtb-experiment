@@ -14,6 +14,8 @@ params:
 
 run:
   steps:
+    # 0. LAVA runs the steps with 'set -e'; every check below must be able to fail without ending the test
+    - set +e
     # 1. what is replaced and by what (names and sizes only)
     - ls -l /usr/lib/libweston-15.so* /usr/lib/libweston-15/drm-backend.so
     - find "$FILES" -type f -o -type l | sort
@@ -40,6 +42,7 @@ run:
     - if systemctl is-active --quiet launcher.service; then lava-test-case swap-launcher-active --result pass; else lava-test-case swap-launcher-active --result fail; fi
     # 7. the compositor must not have asserted since it was started again (count all, show the last)
     - journalctl -b --no-pager -o short | grep -E "agl-compositor\[.*(Assertion|initializing drm backend)" | tail -n 12
+    - journalctl -b --no-pager -o short | grep -E "agl-compositor\[|systemd-coredump|homescreen|launcher" | tail -n 250
     - systemctl --no-pager show agl-compositor.service -p NRestarts -p ActiveState -p SubState
     - if systemctl is-active --quiet agl-compositor.service && [ "$(systemctl show agl-compositor.service -p NRestarts --value)" = "0" ]; then lava-test-case swap-compositor-stable --result pass; else lava-test-case swap-compositor-stable --result fail; fi
     # 8. network probe for the paste-site fallback: route, DNS, and a short fetch of two hosts
