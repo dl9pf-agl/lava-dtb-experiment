@@ -3,30 +3,46 @@ metadata:
   name: swap-weston
   description: >
     Copy a patched libweston (core library and backend modules) over the ones of the
-    unmodified vimba rootfs, restart agl-compositor and report whether it stays up.
-    The patched files come with this repository (folder given by the parameter FILES),
-    so no new root filesystem has to be uploaded.
+    unmodified vimba rootfs, restart agl-compositor, wait until it is up, then start the
+    applications (homescreen, launcher) and check that they are there and the compositor
+    stays up. The patched files come with this repository (folder given by FILES), so no
+    new root filesystem has to be uploaded. A network probe at the end tells whether the
+    board can reach a paste site (for a fallback upload when pyartiproxy fails).
 
 params:
   FILES: weston-files-picks
 
 run:
   steps:
-    # Show what is going to be replaced and what replaces it (names and sizes only)
+    # 1. what is replaced and by what (names and sizes only)
     - ls -l /usr/lib/libweston-15.so* /usr/lib/libweston-15/drm-backend.so
     - find "$FILES" -type f -o -type l | sort
-    # Stop the graphical session so no process holds the old libraries (reset-failed clears crash loops)
+    # 2. stop the whole graphical session so nothing holds the old libraries; clear crash loops
     - systemctl stop agl-compositor.service homescreen.service launcher.service
     - systemctl reset-failed
-    # Copy keeping symlinks and modes; the folder mirrors /usr/lib
+    # 3. copy keeping symlinks and modes (the folder mirrors /usr/lib), refresh the linker cache
     - cp -a "$FILES"/usr/lib/. /usr/lib/
     - ldconfig 2>/dev/null || true
-    - ls -l /usr/lib/libweston-15.so* /usr/lib/libweston-15/drm-backend.so
-    - md5sum /usr/lib/libweston-15/drm-backend.so
-    # Start the compositor again and give it time to meet the first client
+    - md5sum /usr/lib/libweston-15/drm-backend.so /usr/lib/libweston-15.so.0.0.0
+    # 4. start the compositor and wait (max 60 s) until it says it is ready to systemd
+    - BEFORE=$(journalctl -b --no-pager -o cat | grep -c "Sending ready to systemd"); echo "ready messages before start $BEFORE"; echo "$BEFORE" > /tmp/ready-before
     - systemctl start agl-compositor.service
-    - sleep 45
-    - journalctl -b --no-pager -o short | grep -E "agl-compositor\[.*(DRM:|Assertion|Using .* renderer|enabled with)" | tail -n 20
-    - systemctl --no-pager is-active agl-compositor.service
-    # Result: pass if the unit is still active and nothing asserted since the restart
-    - if systemctl is-active --quiet agl-compositor.service; then lava-test-case swap-weston-compositor-active --result pass; else lava-test-case swap-weston-compositor-active --result fail; fi
+    - for i in $(seq 1 60); do N=$(journalctl -b --no-pager -o cat | grep -c "Sending ready to systemd"); [ "$N" -gt "$(cat /tmp/ready-before)" ] && break; sleep 1; done; echo "compositor ready after ${i}s"
+    - if systemctl is-active --quiet agl-compositor.service; then lava-test-case swap-compositor-up --result pass; else lava-test-case swap-compositor-up --result fail; fi
+    # 5. start the applications now that the compositor is up, give them time to show a surface
+    - systemctl start homescreen.service launcher.service
+    - sleep 40
+    # 6. the applications must be there: units active, processes running, surfaces added to the compositor
+    - systemctl --no-pager is-active homescreen.service launcher.service agl-compositor.service || true
+    - pgrep -a homescreen; pgrep -a launcher; true
+    - journalctl -b --no-pager -o cat | grep -E "Added surface .* app_id (homescreen|launcher)" | tail -n 6
+    - if systemctl is-active --quiet homescreen.service; then lava-test-case swap-homescreen-active --result pass; else lava-test-case swap-homescreen-active --result fail; fi
+    - if systemctl is-active --quiet launcher.service; then lava-test-case swap-launcher-active --result pass; else lava-test-case swap-launcher-active --result fail; fi
+    # 7. the compositor must not have asserted since it was started again (count all, show the last)
+    - journalctl -b --no-pager -o short | grep -E "agl-compositor\[.*(Assertion|initializing drm backend)" | tail -n 12
+    - systemctl --no-pager show agl-compositor.service -p NRestarts -p ActiveState -p SubState
+    - if systemctl is-active --quiet agl-compositor.service && [ "$(systemctl show agl-compositor.service -p NRestarts --value)" = "0" ]; then lava-test-case swap-compositor-stable --result pass; else lava-test-case swap-compositor-stable --result fail; fi
+    # 8. network probe for the paste-site fallback: route, DNS, and a short fetch of two hosts
+    - ip route; cat /etc/resolv.conf
+    - for h in https://paste.debian.net https://raw.githubusercontent.com; do if wget -q -T 10 -O /dev/null "$h"; then echo "reach $h: yes"; else echo "reach $h: no"; fi; done
+    - which pastebinit python3 curl wget 2>&1 | head
