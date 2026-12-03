@@ -1,0 +1,15 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-kdrm
+  description: >
+    Restart the session with the kernel's DRM debug messages on around the first frames of the
+    applications and print the kernel and compositor lines around the first assertion
+    (see diag-kdrm.sh).
+
+params:
+  FILES: unused
+
+run:
+  steps:
+    - sh ./diag-kdrm.sh
+    - lava-test-case diag-kdrm-done --result pass
