@@ -44,6 +44,7 @@ awk 'match($0, /^\[ *[0-9.]+\]/) { t = int(substr($0, 2, RLENGTH - 2)); n[t]++ }
 echo
 if [ -n "$t_assert" ]; then
 	echo "----- kernel lines from 1.5 s before to 0.3 s after the assertion -----"
-	awk -v ta="$t_assert" 'match($0, /^\[ *[0-9.]+\]/) { t = substr($0, 2, RLENGTH - 2) + 0; if (t >= ta - 1.5 && t <= ta + 0.3) print }' /tmp/kdrm.log | cut -c1-210 | tail -n 300
+	awk -v ta="$t_assert" 'match($0, /^\[ *[0-9.]+\]/) { t = substr($0, 2, RLENGTH - 2) + 0; if (t >= ta - 1.5 && t <= ta + 0.3) print }' /tmp/kdrm.log | grep -v -E 'drm_atomic_get_plane_state|drm_atomic_set_fb_for_plane' | cut -c1-210 | tail -n 320
+	echo "(plane state lines of the same window: $(awk -v ta="$t_assert" 'match($0, /^\[ *[0-9.]+\]/) { t = substr($0, 2, RLENGTH - 2) + 0; if (t >= ta - 1.5 && t <= ta + 0.3) print }' /tmp/kdrm.log | grep -c -E 'drm_atomic_get_plane_state|drm_atomic_set_fb_for_plane') removed)"
 fi
 echo "----- end of kernel diagnosis -----"
