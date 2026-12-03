@@ -1,0 +1,14 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-dbg
+  description: >
+    Swap in the libweston of the debug build, restart the session and print the DBG lines of the
+    DRM backend around the first assertion (see diag-dbg.sh).
+
+params:
+  FILES: weston-files-debug
+
+run:
+  steps:
+    - sh ./diag-dbg.sh "$FILES"
+    - lava-test-case diag-dbg-done --result pass
