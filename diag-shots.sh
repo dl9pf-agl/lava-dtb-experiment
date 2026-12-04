@@ -9,7 +9,8 @@
 # Flow, in the order it runs:
 #   1. copy "$files"/usr over /usr (as swap-weston.yaml does), stop the session
 #   2. like agl-screenshot-test.sh: activate-by-default=false and hide-cursor in weston.ini,
-#      HOMESCREEN_DEMO_CI=1 for the homescreen; start compositor, then homescreen (and launcher)
+#      HOMESCREEN_DEMO_CI=1 for the homescreen; start compositor, then homescreen; the launcher is
+#      masked (runtime) and checked to be inactive
 #   3. wait 40 s, run "agl-screenshooter -a" in /home/agl-driver
 #   4. for each PNG print: name, sha1, size, then "BEGIN <name>", the base64 lines of the gzip, "END"
 # Recover with: sed -n '/BEGIN name/,/END name/p' log | grep -v -e BEGIN -e END | base64 -d | gunzip > name
@@ -36,7 +37,9 @@ systemctl daemon-reload
 systemctl start agl-compositor.service
 sleep 5
 systemctl start $HS.service
-[ "$HS" = homescreen ] && systemctl start launcher.service
+# the launcher stays off (stopped, and masked until reboot so nothing pulls it in)
+systemctl mask --runtime --now launcher.service
+systemctl is-active launcher.service
 sleep 40
 /usr/bin/agl-screenshooter -l
 
