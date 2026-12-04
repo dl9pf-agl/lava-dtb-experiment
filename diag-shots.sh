@@ -15,6 +15,8 @@
 # Recover with: sed -n '/BEGIN name/,/END name/p' log | grep -v -e BEGIN -e END | base64 -d | gunzip > name
 # Information only: always passes.
 set +e
+# the screenshooter finds the compositor socket of the agl-driver session here
+export XDG_RUNTIME_DIR=/run/user/1001
 files=${1:?folder with usr}
 
 # 1. swap
@@ -46,6 +48,7 @@ ls -l agl-screenshot-*.png
 
 # 4. print them
 for f in agl-screenshot-*.png; do
+	[ -f "$f" ] || continue
 	echo "FILE $f sha1 $(sha1sum "$f" | cut -d' ' -f1) bytes $(wc -c < "$f") gz $(gzip -9 -c "$f" | wc -c)"
 	echo "BEGIN $f"
 	gzip -9 -c "$f" | base64
