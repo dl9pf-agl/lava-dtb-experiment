@@ -1,0 +1,14 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-shots
+  description: >
+    Swap in the given files, take one screenshot per output and print them as gzip+base64 in the
+    log (see diag-shots.sh).
+
+params:
+  FILES: weston-files-stage-agl2
+
+run:
+  steps:
+    - sh ./diag-shots.sh "$FILES"
+    - lava-test-case diag-shots-done --result pass
