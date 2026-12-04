@@ -43,10 +43,19 @@ systemctl is-active launcher.service
 sleep 40
 /usr/bin/agl-screenshooter -l
 
-# 3. screenshots
+# 3. geometry: what the compositor was told about the outputs and what the screenshooter sees
+echo "----- [output] sections of weston.ini -----"
+awk '/^\[/ { p = ($0 == "[output]") } p' /etc/xdg/weston/weston.ini
+echo "----- agl-screenshooter -l -----"
+/usr/bin/agl-screenshooter -l 2>&1
+echo "----- compositor log: outputs, positions, areas -----"
+journalctl -b --no-pager -o cat | grep -E "Output '[^']*' enabled|Output HDMI|position view|Usable area|scale|transform|mode " | tail -n 20
+echo "-----"
+
+# 3b. screenshots
 cd /home/agl-driver || exit 0
 rm -f agl-screenshot-*.png
-/usr/bin/agl-screenshooter -a
+/usr/bin/agl-screenshooter -a 2>&1
 ls -l agl-screenshot-*.png
 
 # 4. print them
