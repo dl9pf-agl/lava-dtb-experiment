@@ -7,8 +7,9 @@ metadata:
 
 params:
   FILES: weston-files-stage-agl3
+  ONLY: all
 
 run:
   steps:
-    - sh ./diag-combos.sh "$FILES"
+    - sh ./diag-combos.sh "$FILES" "$ONLY"
     - lava-test-case diag-combos-done --result pass
