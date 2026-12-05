@@ -1,0 +1,14 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-combos
+  description: >
+    Swap in the given files and run the two-output screenshooter / compositor checks in several
+    combinations (see diag-combos.sh).
+
+params:
+  FILES: weston-files-stage-agl3
+
+run:
+  steps:
+    - sh ./diag-combos.sh "$FILES"
+    - lava-test-case diag-combos-done --result pass
