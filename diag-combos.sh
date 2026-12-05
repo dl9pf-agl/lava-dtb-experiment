@@ -1,5 +1,5 @@
 #!/bin/sh
-# diag-combos.sh <files-folder|-> [default|launcher|quirk|all]: run the two-output agl-compositor/agl-screenshooter fixes through
+# diag-combos.sh <files-folder|none> [default|launcher|quirk|all]: run the two-output agl-compositor/agl-screenshooter fixes through
 # several combinations and print one result line per check.
 #
 # Why: the fixes (layout.c: curtain-only output set ready; screenshot.c: no offset) were tested with
@@ -13,10 +13,10 @@
 #   3. scenario "launcher": launcher on: shot with -a (picture not stable, only sizes and stability)
 #   4. scenario "quirk": launcher off, [quirks] flutter-embedder-quirk=true: shot with -a
 #   5. after every scenario print SCEN <name> compositor=<state> new_asserts=<n>
-# Folder "-" skips the swap (the image's own files). The second argument runs one scenario only.
+# Folder "none" skips the swap (the image's own files). The second argument runs one scenario only.
 # Output lines: "SHOT <scenario> <args> <file> <w>x<h> <sha1>". Nothing here fails the job (set +e).
 set +e
-files=${1:?folder with usr, or - for none}
+files=${1:?folder with usr, or "none"}
 only=${2:-all}
 export XDG_RUNTIME_DIR=/run/user/1001
 INI=/etc/xdg/weston/weston.ini
@@ -69,7 +69,7 @@ result() {
 
 # 1. swap and prepare
 systemctl stop homescreen.service launcher.service agl-compositor.service
-[ "$files" = - ] || cp -a "$files"/usr/. /usr/
+[ "$files" = none ] || cp -a "$files"/usr/. /usr/
 sed -i '/^\[core\]/a activate-by-default=false' "$INI"
 sed -i '/^\[core\]/a hide-cursor=true' "$INI"
 echo 'HOMESCREEN_DEMO_CI=1' > "/etc/default/$HS"
