@@ -1,0 +1,14 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-minimal
+  description: >
+    Run the minimal reproducer (LD_PRELOAD=delay-ready.so weston --backend=drm) on two connected outputs
+    (see diag-minimal.sh).
+
+params:
+  FILES: weston-files-stage-westonmain-v2
+
+run:
+  steps:
+    - sh ./diag-minimal.sh "$FILES"
+    - lava-test-case diag-minimal-done --result pass
