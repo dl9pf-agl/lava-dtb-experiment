@@ -32,7 +32,7 @@ run_one() {
 		"$sh_name" > /tmp/w.ini
 	env XDG_RUNTIME_DIR=/run/wtest LIBSEAT_BACKEND=builtin LD_LIBRARY_PATH=/usr/lib/weston \
 		LD_PRELOAD=/usr/lib/delay-ready.so DELAY_OUTPUT=Virtual-1 DELAY_MS="$delay" \
-		weston --backend=drm -c /tmp/w.ini --socket=wtest --log=/tmp/w-run.log > /tmp/w-run.out 2>&1 &
+		weston --backend=drm -c /tmp/w.ini --socket=wtest --log=/tmp/w-run.log --logger-scopes=log,drm-backend > /tmp/w-run.out 2>&1 &
 	pid=$!
 	sleep 12
 	if kill -0 "$pid" 2>/dev/null; then
@@ -44,9 +44,10 @@ run_one() {
 	sleep 2
 	kill -9 "$pid" 2>/dev/null
 	sleep 1
-	flips=$(grep -c 'flip processing completed' /tmp/w-run.log 2>/dev/null)
-	ass=$(grep -h -o 'Assertion `[^'"'"']*' /tmp/w-run.log /tmp/w-run.out 2>/dev/null | head -n 1)
-	echo "RUN shell=$sh_name delay=$delay rep=$rep $res flips=$flips $ass" | tee -a /tmp/matrix.lines
+	flips=$(grep -h -c 'flip processing completed' /tmp/w-run.log /tmp/w-run.out 2>/dev/null | sort -n | tail -n 1)
+	ass=$(grep -h -o 'kms.c:[0-9]*: atomic_flip_handler: Assertion[^'"'"']*' /tmp/w-run.log /tmp/w-run.out 2>/dev/null | head -n 1)
+	crtcs=$(grep -h -o '\[CRTC:[0-9]*\] flip processing completed' /tmp/w-run.log /tmp/w-run.out 2>/dev/null | sort | uniq -c | awk '{printf "%s=%s ", $2, $1}')
+	echo "RUN shell=$sh_name delay=$delay rep=$rep $res flips=$flips per-crtc: $crtcs $ass" | tee -a /tmp/matrix.lines
 }
 
 # 2. the matrix
