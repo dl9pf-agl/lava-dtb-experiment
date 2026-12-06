@@ -1,0 +1,14 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-matrix
+  description: >
+    Run an unmodified Weston on two connected outputs over a matrix of shells, ready delays and repeats
+    and print one result line per run (see diag-matrix.sh).
+
+params:
+  FILES: weston-files-stage-westonmain
+
+run:
+  steps:
+    - sh ./diag-matrix.sh "$FILES"
+    - lava-test-case diag-matrix-done --result pass
