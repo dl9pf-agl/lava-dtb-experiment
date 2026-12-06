@@ -41,6 +41,13 @@ run_one() {
 	ass=$(grep -h -o 'kms.c:[0-9]*: atomic_flip_handler: Assertion[^'"'"']*' /tmp/m.out | head -n 1)
 	order=$(grep -h 'delay-ready:' /tmp/m.out | tr '\n' ';' | cut -c1-150)
 	echo "RESULT $label $res $ass | $order" | tee -a /tmp/minimal.lines
+	# an abort without the known assertion is something else: show the end of weston's output once
+	if [ "$res" = ABORT ] && [ -z "$ass" ] && [ ! -e /tmp/shown ]; then
+		touch /tmp/shown
+		echo "----- weston output (last 25 lines) of an abort without the assertion -----"
+		tail -n 25 /tmp/m.out | cut -c1-200
+		echo "-----"
+	fi
 }
 
 # 2. the cases
