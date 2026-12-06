@@ -16,11 +16,13 @@ run:
   steps:
     # 0. LAVA runs the steps with 'set -e'; every check below must be able to fail without ending the test
     - set +e
+    # 0b. the homescreen unit differs between images (flutter images have flutter-ics-homescreen and no launcher)
+    - HS=homescreen; [ -f /usr/lib/systemd/system/flutter-ics-homescreen.service ] && HS=flutter-ics-homescreen; APPS="$HS.service"; [ "$HS" = homescreen ] && APPS="$APPS launcher.service"; echo "apps=$APPS"
     # 1. what is replaced and by what (names and sizes only)
     - ls -l /usr/lib/libweston-15.so* /usr/lib/libweston-15/drm-backend.so
     - find "$FILES" -type f -o -type l | sort
     # 2. stop the whole graphical session so nothing holds the old libraries; clear crash loops
-    - systemctl stop agl-compositor.service homescreen.service launcher.service
+    - systemctl stop agl-compositor.service $APPS
     - systemctl reset-failed
     # 3. copy keeping symlinks and modes (the folder mirrors /usr: lib and/or bin), refresh the linker cache
     - cp -a "$FILES"/usr/. /usr/
@@ -33,14 +35,14 @@ run:
     - for i in $(seq 1 60); do N=$(journalctl -b --no-pager -o cat | grep -c "Sending ready to systemd"); [ "$N" -gt "$(cat /tmp/ready-before)" ] && break; sleep 1; done; echo "compositor ready after ${i}s"
     - if systemctl is-active --quiet agl-compositor.service; then lava-test-case swap-compositor-up --result pass; else lava-test-case swap-compositor-up --result fail; fi
     # 5. start the applications now that the compositor is up, give them time to show a surface
-    - systemctl start homescreen.service launcher.service
+    - systemctl start $APPS
     - sleep 40
     # 6. the applications must be there: units active, processes running, surfaces added to the compositor
-    - systemctl --no-pager is-active homescreen.service launcher.service agl-compositor.service || true
+    - systemctl --no-pager is-active $APPS agl-compositor.service || true
     - pgrep -a homescreen; pgrep -a launcher; true
     - journalctl -b --no-pager -o cat | grep -E "Added surface .* app_id (homescreen|launcher)" | tail -n 6
-    - if systemctl is-active --quiet homescreen.service; then lava-test-case swap-homescreen-active --result pass; else lava-test-case swap-homescreen-active --result fail; fi
-    - if systemctl is-active --quiet launcher.service; then lava-test-case swap-launcher-active --result pass; else lava-test-case swap-launcher-active --result fail; fi
+    - if systemctl is-active --quiet "$HS.service"; then lava-test-case swap-homescreen-active --result pass; else lava-test-case swap-homescreen-active --result fail; fi
+    - if [ "$HS" != homescreen ] || systemctl is-active --quiet launcher.service; then lava-test-case swap-launcher-active --result pass; else lava-test-case swap-launcher-active --result fail; fi
     # 7. the compositor must not have asserted since it was started again (NRestarts is shown, but
     #    socket-activated restarts are not counted in it, so the assertion count decides)
     - journalctl -b --no-pager -o short | grep -E "agl-compositor\[.*(Assertion|initializing drm backend)" | tail -n 12
