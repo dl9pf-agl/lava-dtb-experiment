@@ -59,6 +59,8 @@ run_case() {
 	fi
 	grep -h -E "delay-ready|Output '|DRM: head|Assertion|atomic_flip_handler|Failed|failed|error" \
 		/tmp/w-"$name".log /tmp/w-"$name".out 2>/dev/null | sort -u | cut -c1-200 | head -24
+	echo "flips completed per CRTC (drm-backend scope):"
+	grep -h -o '\[CRTC:[0-9]*\] flip processing completed' /tmp/w-"$name".log /tmp/w-"$name".out 2>/dev/null | sort | uniq -c
 	kill "$pid" 2>/dev/null
 	sleep 3
 	kill -9 "$pid" 2>/dev/null
