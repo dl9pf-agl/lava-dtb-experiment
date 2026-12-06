@@ -1,0 +1,15 @@
+metadata:
+  format: Lava-Test Test Definition 1.0
+  name: diag-stockweston
+  description: >
+    Run an unmodified Weston 15 desktop-shell on two connected outputs in three cases (no shim,
+    one output ready 1.5 s late, one output never ready) and print what libweston logs
+    (see diag-stockweston.sh).
+
+params:
+  FILES: weston-files-stage-stockweston
+
+run:
+  steps:
+    - sh ./diag-stockweston.sh "$FILES"
+    - lava-test-case diag-stockweston-done --result pass
