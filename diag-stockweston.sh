@@ -59,8 +59,10 @@ run_case() {
 	fi
 	grep -h -E "delay-ready|Output '|DRM: head|Assertion|atomic_flip_handler|Failed|failed|error" \
 		/tmp/w-"$name".log /tmp/w-"$name".out 2>/dev/null | sort -u | cut -c1-200 | head -24
-	echo "flips completed per CRTC (drm-backend scope):"
-	grep -h -o '\[CRTC:[0-9]*\] flip processing completed' /tmp/w-"$name".log /tmp/w-"$name".out 2>/dev/null | sort | uniq -c
+	echo "flips completed per CRTC (drm-backend scope): count, first and last time"
+	grep -h 'flip processing completed' /tmp/w-"$name".log 2>/dev/null | awk '
+		{ match($0, /CRTC:[0-9]+/); c = substr($0, RSTART, RLENGTH); n[c]++; last[c] = $1; if (!(c in first)) first[c] = $1 }
+		END { for (c in n) print "    " c " " n[c] " first " first[c] " last " last[c] }'
 	kill "$pid" 2>/dev/null
 	sleep 3
 	kill -9 "$pid" 2>/dev/null
