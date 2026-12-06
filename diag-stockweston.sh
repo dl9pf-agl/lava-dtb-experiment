@@ -46,7 +46,7 @@ INI
 run_case() {
 	name=$1; shift
 	echo "=== case $name"
-	env XDG_RUNTIME_DIR=/run/wtest LIBSEAT_BACKEND=builtin "$@" \
+	env XDG_RUNTIME_DIR=/run/wtest LIBSEAT_BACKEND=builtin LD_LIBRARY_PATH=/usr/lib/weston "$@" \
 		weston --backend=drm -c /tmp/w.ini --socket=wtest --log=/tmp/w-"$name".log \
 		--logger-scopes=log,drm-backend > /tmp/w-"$name".out 2>&1 &
 	pid=$!
